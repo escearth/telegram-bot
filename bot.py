@@ -3912,14 +3912,14 @@ def get_portfolio_chart_image(holdings: dict, prices: dict, user_id: int = 0) ->
 
 
 @rate_limited_api_call(cache_key='usd_to_irr')
-def get_usd_to_irr():
+def get_usd_to_irr(timeout: int = 10):
     cached = cache_get('usd_to_irr')
     if cached is not None:
         return cached
     try:
         response = session.get(
             'https://apiv2.nobitex.ir/market/stats?srcCurrency=usdt&dstCurrency=rls',
-            timeout=10
+            timeout=timeout
         )
         response.raise_for_status()
         data = response.json()
@@ -6379,6 +6379,30 @@ def _cached_toman_rate(code: str):
     return cache_get(f'{code}_irr')
 
 
+def _inline_usd_to_irr():
+    """USD→Toman rate for inline results: cache first, then a short fetch.
+
+    The background pre-warmer normally keeps this cached, but if its thread is
+    busy with a slow provider (or the entry expired between warm cycles), a
+    cache-only read returns None and the Toman row silently disappears from
+    inline answers. Fetch once with a tight timeout instead of blocking on the
+    default 10s HTTP timeout, and back off briefly after a failure so a flaky
+    source cannot add that timeout to every keystroke.
+    """
+    rate = cache_get('usd_to_irr')
+    if rate:
+        return rate
+    if cache_get('usd_irr_inline_backoff'):
+        return None
+    try:
+        rate = get_usd_to_irr(timeout=2)
+    except Exception:
+        rate = None
+    if not rate:
+        cache_set('usd_irr_inline_backoff', True, ttl=30)
+    return rate
+
+
 def _inline_fiat_lines(usd_value, usd_to_irr) -> list[str]:
     """Extra 'TRY/EUR/GBP/AED/CNY' lines for an inline result, cache-only."""
     lines = []
@@ -6571,7 +6595,9 @@ def inline_query_handler(inline_query):
         def _irr():
             nonlocal _irr_val
             if _irr_val is None:
-                _irr_val = cache_get('usd_to_irr')  # cache only - never blocks on network
+                # Cache-first, with a short on-demand fetch as a fallback so a
+                # cold/expired cache never drops the Toman row from results.
+                _irr_val = _inline_usd_to_irr()
             return _irr_val
 
         # ── 4. USD / Toman rate ───────────────────────────────────────
