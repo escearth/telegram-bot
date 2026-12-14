@@ -821,6 +821,9 @@ def _fg_block(uid, fg_data) -> str:
 
 def _sym(cid: str) -> str:
     """Extract ticker: '🪙 Bitcoin (BTC)' → 'BTC'"""
+    gold = GOLD_HOLDING_ASSETS.get(cid)
+    if gold:
+        return gold['symbol']
     entry = CRYPTO_LIST.get(cid)
     if entry and '(' in entry:
         return entry.split('(')[1].replace(')', '').strip()
@@ -1886,7 +1889,7 @@ STRINGS = {
             "<code>/setcurrency</code> — default display currency\n"
             "<code>/setexchange</code> — default price source</blockquote>\n\n"
             "💼 <b>Portfolio · Alerts · Wallets</b>\n"
-            "<blockquote><code>/set</code> — update your holdings\n"
+            "<blockquote><code>/set</code> — update your holdings (coins &amp; gold)\n"
             "<code>/holdings</code> — portfolio P&amp;L snapshot\n"
             "<code>/digest</code> — daily summary settings\n"
             "<code>/alert</code> — set a new price alert\n"
@@ -2004,15 +2007,19 @@ STRINGS = {
         'btn_buy_price':       "💲 Entry Price",
         'edit_amount_prompt':  "✏️ Send new amount for <b>{sym}</b>:\n(or /cancel to abort)",
         'buy_price_prompt':    "💲 Send your average <b>buy price (USD)</b> for <b>{sym}</b>:\ne.g. <code>85000</code>\n\n(or /cancel to abort)",
+        'buy_price_prompt_toman': "💲 Send your average <b>buy price (Toman)</b> per {unit} of <b>{sym}</b>:\ne.g. <code>9000000</code>\n\n(or /cancel to abort)",
+        'buy_at_toman':        "buy@{price} Toman",
         'no_holdings_chart':   "⚠️ No holdings to chart yet.",
         'chart_fail':          "❌ Could not generate chart. Make sure your holdings have valid prices.",
         'clear_all_prompt':    "⚠️ Clear <b>all</b> holdings?",
         'btn_yes_clear':       "✅ Yes, clear all",
         'holdings_cleared':    "✅ All holdings cleared.",
-        'set_holdings_prompt': "💼 <b>Set Holdings</b>\n\nPick a coin to set your amount for:",
-        'add_coin_prompt':     "💼 <b>Add Coin</b>\n\nWhich coin do you want to add?",
+        'set_holdings_prompt': "💼 <b>Set Holdings</b>\n\nPick a coin or gold asset to set your amount for:",
+        'add_coin_prompt':     "💼 <b>Add Holding</b>\n\nWhich coin or gold asset do you want to add?",
         'coin_amount_prompt':  "💼 <b>{sym}</b>{price}\n\nHow much <b>{sym}</b> do you hold?\n<i>e.g. <code>0.5</code></i>\n\nType /cancel to abort.",
+        'gold_amount_prompt':  "💼 <b>{sym}</b>{price}\n\nHow many <b>{unit}</b> do you hold?\n<i>e.g. <code>10</code></i>\n\nType /cancel to abort.",
         'now_price':           "  (now {price})",
+        'now_price_toman':     "  (now {price} Toman)",
         'unknown_coin_short':  "Unknown coin.",
         'holding_removed_toast': "✅ {sym} removed.",
         'invalid_amount_conv': "❌ Invalid amount. Send a number like <code>10</code>.",
@@ -2319,7 +2326,7 @@ STRINGS = {
             "<code>/setcurrency</code> — ارز نمایش پیش‌فرض\n"
             "<code>/setexchange</code> — منبع قیمت پیش‌فرض</blockquote>\n\n"
             "💼 <b>پرتفو · هشدار · کیف پول</b>\n"
-            "<blockquote><code>/set</code> — ثبت دارایی‌های شما\n"
+            "<blockquote><code>/set</code> — ثبت دارایی‌های شما (ارز و طلا)\n"
             "<code>/holdings</code> — خلاصه سود/زیان پرتفو\n"
             "<code>/digest</code> — تنظیمات خلاصه روزانه\n"
             "<code>/alert</code> — تنظیم هشدار قیمت جدید\n"
@@ -2437,15 +2444,19 @@ STRINGS = {
         'btn_buy_price':       "💲 قیمت خرید",
         'edit_amount_prompt':  "✏️ مقدار جدید برای <b>{sym}</b> را بفرستید:\n(یا /cancel برای لغو)",
         'buy_price_prompt':    "💲 میانگین <b>قیمت خرید (دلار)</b> برای <b>{sym}</b>:\nمثال: <code>85000</code>\n\n(یا /cancel برای لغو)",
+        'buy_price_prompt_toman': "💲 میانگین <b>قیمت خرید (تومان)</b> برای هر {unit} از <b>{sym}</b>:\nمثال: <code>9000000</code>\n\n(یا /cancel برای لغو)",
+        'buy_at_toman':        "خرید@{price} تومان",
         'no_holdings_chart':   "⚠️ هنوز دارایی‌ای برای نمودار وجود ندارد.",
         'chart_fail':          "❌ ساخت نمودار ممکن نشد. مطمئن شوید دارایی‌هایتان قیمت دارند.",
         'clear_all_prompt':    "⚠️ <b>همه</b> دارایی‌ها پاک شوند؟",
         'btn_yes_clear':       "✅ بله، پاک کن",
         'holdings_cleared':    "✅ همه دارایی‌ها پاک شدند.",
-        'set_holdings_prompt': "💼 <b>ثبت دارایی‌ها</b>\n\nارزی را برای تنظیم مقدار انتخاب کنید:",
-        'add_coin_prompt':     "💼 <b>افزودن ارز</b>\n\nکدام ارز را می‌خواهید اضافه کنید؟",
+        'set_holdings_prompt': "💼 <b>ثبت دارایی‌ها</b>\n\nیک ارز یا دارایی طلا را برای تنظیم مقدار انتخاب کنید:",
+        'add_coin_prompt':     "💼 <b>افزودن دارایی</b>\n\nکدام ارز یا دارایی طلا را می‌خواهید اضافه کنید؟",
         'coin_amount_prompt':  "💼 <b>{sym}</b>{price}\n\nچقدر <b>{sym}</b> دارید؟\n<i>مثال: <code>0.5</code></i>\n\nبرای لغو /cancel بزنید.",
+        'gold_amount_prompt':  "💼 <b>{sym}</b>{price}\n\nچند <b>{unit}</b> دارید؟\n<i>مثال: <code>10</code></i>\n\nبرای لغو /cancel بزنید.",
         'now_price':           "  (اکنون {price})",
+        'now_price_toman':     "  (اکنون {price} تومان)",
         'unknown_coin_short':  "ارز ناشناخته.",
         'holding_removed_toast': "✅ {sym} حذف شد.",
         'invalid_amount_conv': "❌ مقدار نامعتبر. یک عدد مثل <code>10</code> بفرستید.",
@@ -2776,6 +2787,88 @@ FIAT_ALIASES = {
     'usd': 'usd', 'دلار': 'usd', 'dollar': 'usd', 'dollars': 'usd', '$': 'usd',
     'toman': 'toman', 'تومان': 'toman', 'تومن': 'toman', 'irr': 'toman', 'ریال': 'toman',
     'try': 'try', 'tl': 'try', 'lira': 'try', '₺': 'try',
+}
+
+# ── Gold / Iranian gold coins (holdings only) ─────────────────
+# Prices come from get_iran_gold_prices() (tgju.org, Toman per unit).  These
+# are separate from CRYPTO_LIST because they have no CoinGecko id and their
+# natural pricing unit is the Toman, not the US dollar.
+GOLD_HOLDING_ASSETS = {
+    'gold-gram18': {
+        'symbol': 'GOLD18', 'icon': '⚖️', 'slug': 'geram18',
+        'name_en': '18K Gold (gram)', 'name_fa': 'طلای ۱۸ عیار (گرم)',
+        'unit_en': 'g', 'unit_fa': 'گرم',
+    },
+    'gold-gram24': {
+        'symbol': 'GOLD24', 'icon': '⚖️', 'slug': 'geram24',
+        'name_en': '24K Gold (gram)', 'name_fa': 'طلای ۲۴ عیار (گرم)',
+        'unit_en': 'g', 'unit_fa': 'گرم',
+    },
+    'gold-mesghal': {
+        'symbol': 'MESGHAL', 'icon': '⚖️', 'slug': 'mesghal',
+        'name_en': 'Gold Mesghal', 'name_fa': 'مثقال طلا',
+        'unit_en': 'mesghal', 'unit_fa': 'مثقال',
+    },
+    'gold-emami': {
+        'symbol': 'EMAMI', 'icon': '🪙', 'slug': 'sekee',
+        'name_en': 'Emami Gold Coin', 'name_fa': 'سکه امامی',
+        'unit_en': 'coin', 'unit_fa': 'سکه',
+    },
+    'gold-bahar': {
+        'symbol': 'BAHAR', 'icon': '🪙', 'slug': 'sekeb',
+        'name_en': 'Bahar Azadi Gold Coin', 'name_fa': 'سکه بهار آزادی',
+        'unit_en': 'coin', 'unit_fa': 'سکه',
+    },
+    'gold-nim': {
+        'symbol': 'NIM', 'icon': '🪙', 'slug': 'nim',
+        'name_en': 'Nim Gold Coin (½)', 'name_fa': 'نیم سکه',
+        'unit_en': 'coin', 'unit_fa': 'سکه',
+    },
+    'gold-rob': {
+        'symbol': 'ROB', 'icon': '🪙', 'slug': 'rob',
+        'name_en': 'Rob Gold Coin (¼)', 'name_fa': 'ربع سکه',
+        'unit_en': 'coin', 'unit_fa': 'سکه',
+    },
+    'gold-gerami': {
+        'symbol': 'GERAMI', 'icon': '🪙', 'slug': 'gerami',
+        'name_en': 'Gerami Gold Coin', 'name_fa': 'سکه گرمی',
+        'unit_en': 'coin', 'unit_fa': 'سکه',
+    },
+}
+
+GOLD_ALIASES = {
+    # Gold by weight
+    'gold': 'gold-gram18', 'gold gram': 'gold-gram18', 'gram gold': 'gold-gram18',
+    'gold18': 'gold-gram18', 'gold 18': 'gold-gram18', '18k': 'gold-gram18',
+    '18k gold': 'gold-gram18', 'gold-18': 'gold-gram18', 'geram18': 'gold-gram18',
+    'gram18': 'gold-gram18',
+    'gold24': 'gold-gram24', 'gold 24': 'gold-gram24', '24k': 'gold-gram24',
+    '24k gold': 'gold-gram24', 'gold-24': 'gold-gram24', 'geram24': 'gold-gram24',
+    'gram24': 'gold-gram24',
+    'mesghal': 'gold-mesghal', 'mithqal': 'gold-mesghal', 'mesghal gold': 'gold-mesghal',
+    # Gold coins
+    'emami': 'gold-emami', 'emami coin': 'gold-emami', 'sekke': 'gold-emami',
+    'sekee': 'gold-emami',
+    'bahar': 'gold-bahar', 'bahar azadi': 'gold-bahar', 'azadi': 'gold-bahar',
+    'sekeb': 'gold-bahar', 'bahar coin': 'gold-bahar',
+    'nim': 'gold-nim', 'nim coin': 'gold-nim', 'nim sekke': 'gold-nim',
+    'rob': 'gold-rob', 'rob coin': 'gold-rob', 'rob sekke': 'gold-rob',
+    'gerami': 'gold-gerami', 'gerami coin': 'gold-gerami',
+    # Persian
+    'طلا': 'gold-gram18', 'طلای ۱۸': 'gold-gram18', 'طلای 18': 'gold-gram18',
+    'گرم طلا': 'gold-gram18', 'گرم ۱۸': 'gold-gram18', 'گرم 18': 'gold-gram18',
+    'طلای ۲۴': 'gold-gram24', 'طلای 24': 'gold-gram24',
+    'گرم ۲۴': 'gold-gram24', 'گرم 24': 'gold-gram24',
+    'مثقال': 'gold-mesghal', 'مثقال طلا': 'gold-mesghal',
+    'سکه امامی': 'gold-emami', 'امامی': 'gold-emami', 'سکه': 'gold-emami',
+    'بهار': 'gold-bahar', 'بهار آزادی': 'gold-bahar', 'آزادی': 'gold-bahar',
+    'نیم': 'gold-nim', 'نیم سکه': 'gold-nim',
+    'ربع': 'gold-rob', 'ربع سکه': 'gold-rob',
+    'گرمی': 'gold-gerami', 'سکه گرمی': 'gold-gerami',
+}
+
+GOLD_SYMBOL_INDEX = {
+    meta['symbol'].upper(): asset_id for asset_id, meta in GOLD_HOLDING_ASSETS.items()
 }
 
 
@@ -3856,8 +3949,12 @@ def get_portfolio_chart_image(holdings: dict, prices: dict, user_id: int = 0) ->
         '#ff97ff', '#fecb52', '#1f77b4', '#2ca02c'
     ]
     for i, (symbol, amount) in enumerate(holdings.items()):
-        crypto_id = detect_currency(symbol.lower())
-        price = prices.get(crypto_id) if crypto_id else None
+        gold_id = gold_asset_for_symbol(symbol)
+        if gold_id:
+            price = prices.get(gold_id)
+        else:
+            crypto_id = detect_currency(symbol.lower())
+            price = prices.get(crypto_id) if crypto_id else None
         if price:
             value = amount * price
             if value > 0:
@@ -4067,6 +4164,121 @@ def get_iran_gold_prices():
             return last_prices
         logger.error(f"tgju gold fetch failed: {e}")
         return {}
+
+
+def gold_asset_for_symbol(symbol):
+    """Return the gold asset id for a stored holding symbol (e.g. 'EMAMI')."""
+    raw = str(symbol).strip()
+    return GOLD_SYMBOL_INDEX.get(raw.upper()) or GOLD_ALIASES.get(raw.lower())
+
+
+def _gold_unit(asset_id, user_id=0):
+    meta = GOLD_HOLDING_ASSETS.get(asset_id) or {}
+    lang = db_get_lang(user_id)
+    return meta.get('unit_fa' if lang == 'fa' else 'unit_en', '')
+
+
+def get_gold_holding_toman(asset_id, cache_only=False):
+    """Current price of one gold unit in Toman (from tgju), or None."""
+    meta = GOLD_HOLDING_ASSETS.get(asset_id)
+    if not meta:
+        return None
+    prices = cache_get('iran_gold') if cache_only else get_iran_gold_prices()
+    return (prices or {}).get(meta['slug'])
+
+
+def get_gold_holding_usd(asset_id, usd_to_irr=None, cache_only=False):
+    """Current price of one gold unit in USD, or None when unavailable."""
+    price_toman = get_gold_holding_toman(asset_id, cache_only=cache_only)
+    if not price_toman:
+        return None
+    if usd_to_irr is None:
+        usd_to_irr = cache_get('usd_to_irr') if cache_only else get_usd_to_irr()
+    if not usd_to_irr:
+        return None
+    return price_toman / usd_to_irr
+
+
+def _fmt_toman_amount(value, user_id=0):
+    """Format a Toman amount with locale digits (no unit suffix)."""
+    try:
+        return format_for_locale(f"{float(value):,.0f}", db_get_lang(user_id))
+    except (TypeError, ValueError):
+        return "0"
+
+
+def _holding_line(symbol, amount, buy_prices, usd_to_irr, user_id=0,
+                  cache_only=False, include_pnl=True, gold_prices=None):
+    """Render one holdings row. Returns (html_line, value_in_usd).
+
+    Gold assets are priced from tgju in Toman and valued in Toman; their
+    entry price is also stored in Toman. Everything else stays USD-based.
+    Pass ``gold_prices`` to reuse one tgju fetch across every gold holding.
+    """
+    buy_prices = buy_prices or {}
+    try:
+        amount = float(amount)
+    except (TypeError, ValueError):
+        return None, 0.0
+
+    gold_id = gold_asset_for_symbol(symbol)
+    if gold_id:
+        meta = GOLD_HOLDING_ASSETS[gold_id]
+        unit = _gold_unit(gold_id, user_id)
+        if unit == 'coin' and amount != 1:
+            unit = 'coins'
+        if gold_prices is not None:
+            price_toman = (gold_prices or {}).get(meta['slug'])
+        else:
+            price_toman = get_gold_holding_toman(gold_id, cache_only=cache_only)
+        if not price_toman:
+            return (
+                f"{meta['icon']} <b>{symbol}</b>  {amount:,.6g} {unit} · "
+                f"{T(user_id, 'price_unavail_short')}"
+            ), 0.0
+        value_toman = amount * price_toman
+        value_usd = (value_toman / usd_to_irr) if usd_to_irr else 0.0
+        line = (
+            f"{meta['icon']} <b>{symbol}</b>  {amount:,.6g} {unit} · "
+            f"<i>{_fmt_toman_amount(value_toman, user_id)} {T(user_id, 'toman_label')}</i>"
+        )
+        if include_pnl:
+            buy = buy_prices.get(symbol.upper())
+            if buy and buy > 0:
+                pnl_toman = (price_toman - buy) * amount
+                pnl_pct = ((price_toman - buy) / buy) * 100
+                arrow = "📈" if pnl_toman >= 0 else "📉"
+                sign = "+" if pnl_toman >= 0 else "-"
+                line += (
+                    f"\n   {arrow} {sign}{_fmt_toman_amount(abs(pnl_toman), user_id)} "
+                    f"{T(user_id, 'toman_label')} ({sign}{pnl_pct:.1f}%)  "
+                    f"{T(user_id, 'buy_at_toman', price=_fmt_toman_amount(buy, user_id))}"
+                )
+        return line, value_usd
+
+    crypto_id = detect_currency(symbol.lower())
+    if crypto_id and crypto_id in CRYPTO_LIST:
+        price_usd = get_crypto_price(crypto_id, cache_only=cache_only)
+        if price_usd:
+            value_usd = amount * price_usd
+            line = f"🪙 <b>{symbol}</b>  {amount:,.6g} · <i>{fmt_price(value_usd)}</i>"
+            if include_pnl:
+                buy = buy_prices.get(symbol.upper())
+                if buy and buy > 0:
+                    pnl_usd = (price_usd - buy) * amount
+                    pnl_pct = ((price_usd - buy) / buy) * 100
+                    arrow = "📈" if pnl_usd >= 0 else "📉"
+                    sign = "+" if pnl_usd >= 0 else ""
+                    line += (
+                        f"\n   {arrow} {sign}${pnl_usd:,.2f} ({sign}{pnl_pct:.1f}%)  "
+                        f"{T(user_id, 'buy_at', price=fmt_price(buy))}"
+                    )
+            return line, value_usd
+        return (
+            f"🪙 <b>{symbol}</b>  {amount:,.6g} · {T(user_id, 'price_unavail_short')}"
+        ), 0.0
+
+    return f"🪙 <b>{symbol}</b>  {amount:,.6g}", 0.0
 
 
 @rate_limited_api_call(cache_key=lambda code, cache_key: cache_key)
@@ -4690,8 +4902,10 @@ def build_holdings_keyboard(holdings: dict, user_id: int = 0) -> types.InlineKey
     When empty: just shows ➕ Add Coin."""
     keyboard = []
     for symbol in holdings:
+        gold_id = gold_asset_for_symbol(symbol)
+        icon = GOLD_HOLDING_ASSETS[gold_id]['icon'] if gold_id else "🪙"
         keyboard.append([
-            types.InlineKeyboardButton(f"🪙 {symbol}", callback_data=f"hnoop_{symbol}"),
+            types.InlineKeyboardButton(f"{icon} {symbol}", callback_data=f"hnoop_{symbol}"),
             types.InlineKeyboardButton(T(user_id, 'btn_edit'),      callback_data=f"hedit_{symbol}"),
             types.InlineKeyboardButton(T(user_id, 'btn_buy_price'), callback_data=f"hbuy_{symbol}"),
             types.InlineKeyboardButton("🗑", callback_data=f"hrem_{symbol}"),
@@ -4736,30 +4950,21 @@ def holdings_message_text(holdings: dict, usd_to_irr, buy_prices: dict = None, u
     header = T(user_id, 'portfolio_header')
     rows = []
     total_usd = 0.0
-    # Batch-fetch all prices at once to avoid N+1 API calls
+    # Batch-fetch all crypto prices at once to avoid N+1 API calls. Gold
+    # prices come from tgju and are fetched/cached by _holding_line.
     hold_ids = [detect_currency(s.lower()) for s in holdings if detect_currency(s.lower())]
     if hold_ids:
         _fetch_prices_batch(','.join(set(hold_ids)))
+    has_gold = any(gold_asset_for_symbol(s) for s in holdings)
+    gold_prices = get_iran_gold_prices() if has_gold else None
     for symbol, amount in holdings.items():
-        crypto_id = detect_currency(symbol.lower())
-        if crypto_id and crypto_id in CRYPTO_LIST:
-            price_usd = get_crypto_price(crypto_id)
-            if price_usd:
-                value_usd = amount * price_usd
-                total_usd += value_usd
-                line = f"🪙 <b>{symbol}</b>  {amount:,.6g} · <i>{fmt_price(value_usd)}</i>"
-                buy = buy_prices.get(symbol.upper())
-                if buy and buy > 0:
-                    pnl_usd = (price_usd - buy) * amount
-                    pnl_pct = ((price_usd - buy) / buy) * 100
-                    arrow = "📈" if pnl_usd >= 0 else "📉"
-                    sign = "+" if pnl_usd >= 0 else ""
-                    line += f"\n   {arrow} {sign}${pnl_usd:,.2f} ({sign}{pnl_pct:.1f}%)  {T(user_id, 'buy_at', price=fmt_price(buy))}"
-                rows.append(line)
-            else:
-                rows.append(f"🪙 <b>{symbol}</b>  {amount:,.6g} · {T(user_id, 'price_unavail_short')}")
-        else:
-            rows.append(f"🪙 <b>{symbol}</b>  {amount:,.6g}")
+        line, value_usd = _holding_line(
+            symbol, amount, buy_prices, usd_to_irr, user_id,
+            gold_prices=gold_prices,
+        )
+        if line:
+            rows.append(line)
+        total_usd += value_usd
     body = quote("\n".join(rows)) if rows else ""
     total = _portfolio_total_line(user_id, total_usd, usd_to_irr)
     return header + body + total
@@ -5545,7 +5750,13 @@ def handle_callback(call):
         symbol = data[len("hbuy_"):]
         _answer_call(call)
         set_user_state(user_id, f'set_buy_price_{symbol}')
-        bot.send_message(call.message.chat.id, T(user_id, 'buy_price_prompt', sym=symbol), parse_mode='HTML')
+        gold_id = gold_asset_for_symbol(symbol)
+        if gold_id:
+            prompt = T(user_id, 'buy_price_prompt_toman', sym=symbol,
+                       unit=_gold_unit(gold_id, user_id))
+        else:
+            prompt = T(user_id, 'buy_price_prompt', sym=symbol)
+        bot.send_message(call.message.chat.id, prompt, parse_mode='HTML')
         return
 
     if data == "hchart":
@@ -5556,7 +5767,16 @@ def handle_callback(call):
             return
         # Fetch all prices
         prices = {}
+        gold_ids = [gold_asset_for_symbol(s) for s in holdings if gold_asset_for_symbol(s)]
+        gold_prices = get_iran_gold_prices() if gold_ids else {}
+        usd_to_irr = get_usd_to_irr()
         for symbol in holdings:
+            gold_id = gold_asset_for_symbol(symbol)
+            if gold_id:
+                toman = (gold_prices or {}).get(GOLD_HOLDING_ASSETS[gold_id]['slug'])
+                if toman and usd_to_irr:
+                    prices[gold_id] = toman / usd_to_irr
+                continue
             cid = detect_currency(symbol.lower())
             if cid:
                 p = get_crypto_price(cid)
@@ -5606,16 +5826,28 @@ def handle_callback(call):
 
     if data.startswith("hpick_"):
         cid = data[6:]
-        if cid not in CRYPTO_LIST:
+        is_gold = cid in GOLD_HOLDING_ASSETS
+        if cid not in CRYPTO_LIST and not is_gold:
             _answer_call(call, T(user_id, 'unknown_coin_short'))
             return
-        sym   = _sym(cid)
-        price = get_crypto_price(cid)
-        price_str = T(user_id, 'now_price', price=fmt_price(price)) if price else ""
+        sym = _sym(cid)
+        if is_gold:
+            price_toman = get_gold_holding_toman(cid)
+            price_str = (
+                T(user_id, 'now_price_toman',
+                  price=_fmt_toman_amount(price_toman, user_id))
+                if price_toman else ""
+            )
+            prompt = T(user_id, 'gold_amount_prompt', sym=sym,
+                       unit=_gold_unit(cid, user_id), price=price_str)
+        else:
+            price = get_crypto_price(cid)
+            price_str = T(user_id, 'now_price', price=fmt_price(price)) if price else ""
+            prompt = T(user_id, 'coin_amount_prompt', sym=sym, price=price_str)
         set_user_state(user_id, f"hpick_amount_{cid}")
         _answer_call(call)
         _edit_call(call, 
-        T(user_id, 'coin_amount_prompt', sym=sym, price=price_str), reply_markup=types.InlineKeyboardMarkup([[
+        prompt, reply_markup=types.InlineKeyboardMarkup([[
                     types.InlineKeyboardButton(T(user_id, 'btn_cancel'), callback_data="hpick_cancel")
                 ]])
         )
@@ -6104,8 +6336,9 @@ def _stars_price_lines(uid, stars_price, count=1, header=None, cache_only=False)
 
 
 def _show_holding_coin_picker(chat_id, prompt, user_id=0):
-    """Show coin picker buttons for add/set holding flows."""
-    kb = _coin_picker_keyboard("hpick_", cancel="hpick_cancel", user_id=user_id)
+    """Show coin + gold picker buttons for add/set holding flows."""
+    coins = [c for c in CRYPTO_LIST if c != 'telegram-stars'] + list(GOLD_HOLDING_ASSETS)
+    kb = _coin_picker_keyboard("hpick_", coins=coins, cancel="hpick_cancel", user_id=user_id)
     bot.send_message(chat_id, prompt, parse_mode='HTML', reply_markup=kb)
 
 
@@ -6940,27 +7173,19 @@ def inline_query_handler(inline_query):
                 # Same layout as /holdings (cache-only prices for inline speed)
                 irr_v = _irr()
                 buy_prices = db_get_buy_prices(uid)
+                has_gold = any(gold_asset_for_symbol(s) for s in saved)
+                # Inline queries must never block: use the warm cache only.
+                gold_prices = (cache_get('iran_gold') or {}) if has_gold else None
                 rows = []
                 total = 0.0
                 for symbol, amount in saved.items():
-                    cid = detect_currency(symbol.lower())
-                    if not cid:
-                        continue
-                    p = get_crypto_price(cid, cache_only=True)
-                    if p:
-                        val = amount * p
-                        total += val
-                        line = f"🪙 <b>{symbol}</b>  {amount:,.6g} · <i>{fmt_price(val)}</i>"
-                        buy = buy_prices.get(symbol.upper())
-                        if buy and buy > 0:
-                            pnl_usd = (p - buy) * amount
-                            pnl_pct = ((p - buy) / buy) * 100
-                            p_arrow = "📈" if pnl_usd >= 0 else "📉"
-                            p_sign = "+" if pnl_usd >= 0 else ""
-                            line += f"\n   {p_arrow} {p_sign}${pnl_usd:,.2f} ({p_sign}{pnl_pct:.1f}%)  {T(uid, 'buy_at', price=fmt_price(buy))}"
+                    line, value = _holding_line(
+                        symbol, amount, buy_prices, irr_v, uid, cache_only=True,
+                        gold_prices=gold_prices,
+                    )
+                    if line:
                         rows.append(line)
-                    else:
-                        rows.append(f"🪙 <b>{symbol}</b>  {amount:,.6g} · <i>{T(uid, 'price_unavail_short')}</i>")
+                    total += value
                 total_line = _portfolio_total_line(uid, total, irr_v)
                 txt = T(uid, 'portfolio_header') + (quote("\n".join(rows)) if rows else "") + total_line
                 results.append(article("holdings", "Portfolio", f"Total: {fmt_price(total)}", txt, html=True))
@@ -7253,13 +7478,21 @@ def _coin_picker_keyboard(prefix: str, coins=None, cancel=None,
     rows = []
     for i in range(0, len(coins), 3):
         rows.append([
-            types.InlineKeyboardButton(_sym(cid), callback_data=f"{prefix}{cid}")
+            types.InlineKeyboardButton(_picker_label(cid), callback_data=f"{prefix}{cid}")
             for cid in coins[i:i + 3]
         ])
     if cancel:
         rows.append([types.InlineKeyboardButton(T(user_id, 'btn_cancel'),
                                                 callback_data=cancel)])
     return types.InlineKeyboardMarkup(rows)
+
+
+def _picker_label(cid: str) -> str:
+    """Button label for a picker: gold assets carry their own icon."""
+    gold = GOLD_HOLDING_ASSETS.get(cid)
+    if gold:
+        return f"{gold['icon']} {gold['symbol']}"
+    return _sym(cid)
 
 
 def _do_compare(message, raw1, raw2, user_id: int = 0, edit_msg_id=None):
@@ -8683,7 +8916,19 @@ def _send_digest_to_user(user_id: int):
 
         total_usd = 0.0
         rows = []
+        has_gold = any(gold_asset_for_symbol(s) for s in saved)
+        gold_prices = get_iran_gold_prices() if has_gold else None
         for symbol, amount in saved.items():
+            gold_id = gold_asset_for_symbol(symbol)
+            if gold_id:
+                line, value = _holding_line(
+                    symbol, amount, buy_prices, usd_to_irr, user_id,
+                    gold_prices=gold_prices,
+                )
+                if line:
+                    rows.append(line)
+                total_usd += value
+                continue
             cid = detect_currency(symbol.lower())
             if not cid:
                 continue
@@ -9051,10 +9296,32 @@ def _webapp_currency():
 def _webapp_portfolio(uid):
     holdings = db_get_holdings(uid) or {}
     buy_prices = db_get_buy_prices(uid) or {}
+    usd_to_irr = get_usd_to_irr()
     sym_to_cid = {_sym(cid): cid for cid in CRYPTO_LIST}
+    sym_to_gold = {_sym(gid): gid for gid in GOLD_HOLDING_ASSETS}
+    gold_prices = get_iran_gold_prices() if any(s in sym_to_gold for s in holdings) else {}
     items = []
     total_value = total_cost = 0.0
     for sym, amount in holdings.items():
+        gold_id = sym_to_gold.get(sym)
+        if gold_id:
+            meta = GOLD_HOLDING_ASSETS[gold_id]
+            price_toman = (gold_prices or {}).get(meta['slug'])
+            price = (price_toman / usd_to_irr) if price_toman and usd_to_irr else 0
+            value = float(amount) * price
+            buy_toman = buy_prices.get(sym)
+            # Gold entry prices are stored in Toman; the webapp reports USD.
+            buy = (float(buy_toman) / usd_to_irr) if buy_toman and usd_to_irr else None
+            cost = float(amount) * buy if buy else 0.0
+            pnl = (value - cost) if cost else None
+            pnl_pct = (pnl / cost * 100) if cost else None
+            total_value += value
+            total_cost += cost
+            items.append({
+                'cid': gold_id, 'sym': sym, 'name': meta['name_en'], 'amount': float(amount),
+                'price': price, 'buy': buy, 'value': value, 'pnl': pnl, 'pnl_pct': pnl_pct,
+            })
+            continue
         cid = sym_to_cid.get(sym)
         if cid is None:
             continue
