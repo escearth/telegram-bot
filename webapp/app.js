@@ -64,6 +64,7 @@
       back: "Back",
       currency_rates: "Exchange Rates",
       currency_updated: "Updated",
+      pf_crypto: "Crypto", pf_gold: "Gold", pf_currency: "Currencies",
     },
     fa: {
       sub: "قیمت · پرتفو · بازار",
@@ -106,6 +107,7 @@
       back: "بازگشت",
       currency_rates: "نرخ ارزها",
       currency_updated: "به‌روزرسانی",
+      pf_crypto: "کریپتو", pf_gold: "طلا", pf_currency: "ارزها",
     }
   };
 
@@ -214,6 +216,9 @@
 
   /* ── state & tabs ──────────────────────────────────────────────── */
   let pricesCache = null;
+  let portfolioCache = null;
+  let portfolioTab = "crypto";
+  let portfolioTabChosen = false;
 
   function setLang(l) {
     lang = l;
@@ -243,6 +248,13 @@
   $("#tabbar").addEventListener("click", (e) => {
     const btn = e.target.closest(".tab-btn");
     if (btn) switchTab(btn.dataset.tab);
+  });
+  $("#tab-portfolio").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-pf-tab]");
+    if (!btn) return;
+    portfolioTab = btn.dataset.pfTab;
+    portfolioTabChosen = true;
+    if (portfolioCache) renderPortfolio(portfolioCache);
   });
   $("#btn-refresh").addEventListener("click", () => {
     switchTab($("#tabbar .tab-btn.active").dataset.tab, true);
@@ -328,24 +340,34 @@
   /* ── rendering: portfolio ──────────────────────────────────────── */
   function renderPortfolio(d) {
     const el = $("#tab-portfolio");
-    if (!d.items || d.items.length === 0) {
-      el.innerHTML = emptyState("💼", T("no_holdings"), T("no_holdings_sub"));
+    portfolioCache = d;
+    const tabOf = (it) => it.tab || (String(it.cid || "").startsWith("gold") ? "gold" : String(it.cid || "").startsWith("fiat") ? "currency" : "crypto");
+    const tabOrder = ["crypto", "gold", "currency"];
+    if (!portfolioTabChosen) {
+      const firstWithItems = tabOrder.find((t) => (d.items || []).some((it) => tabOf(it) === t));
+      if (firstWithItems) portfolioTab = firstWithItems;
+    }
+    const tabs = '<div class="pf-tabs">' + tabOrder.map((t) =>
+      `<button class="pf-tab ${t === portfolioTab ? "active" : ""}" type="button" data-pf-tab="${t}">${T("pf_" + t)}</button>`
+    ).join("") + '</div>';
+
+    const items = (d.items || []).filter((it) => tabOf(it) === portfolioTab);
+    if (items.length === 0) {
+      el.innerHTML = tabs + emptyState("💼", T("no_holdings"), T("no_holdings_sub"));
       return;
     }
-    const totalVal = d.total_value || 0;
-    const totalPnl = d.total_pnl || 0;
-    const totalPct = d.total_pnl_pct;
+    const totalVal = items.reduce((a, x) => a + (x.value || 0), 0);
+    const totalPnl = items.reduce((a, x) => a + (x.pnl || 0), 0);
+    const totalPct = totalVal ? (totalPnl / totalVal) * 100 : null;
     const pnlCls = totalPnl > 0 ? "up" : totalPnl < 0 ? "down" : "flat";
     const colors = ["#3f9ef0", "#6e40c9", "#3fb950", "#e3b341", "#f0883e", "#f85149", "#2dba8f", "#b083f0", "#58a6ff", "#e3b341"];
 
     let donut = "", legend = "";
-    if (d.items.length > 1) {
-      const parts = d.items
+    if (items.length > 1) {
+      const parts = items
         .map((it, i) => ({ pct: totalVal ? (it.value / totalVal) * 100 : 0, color: colors[i % colors.length], name: it.name, sym: it.sym }))
         .filter((p) => p.pct > 0.5)
         .sort((a, b) => b.pct - a.pct);
-      // After dropping sub-0.5% holdings the slices no longer span the full
-      // circle; re-scale the survivors so they again sum to exactly 100%.
       const partSum = parts.reduce((acc, p) => acc + p.pct, 0);
       if (partSum > 0) parts.forEach((p) => { p.pct = (p.pct / partSum) * 100; });
       let acc = 0;
@@ -364,15 +386,15 @@
       legend = "";
     }
 
-    el.innerHTML = `
+    el.innerHTML = tabs + `
       <div class="hero-card">
         <div class="hero-label">${T("pv_total")}</div>
         <div class="hero-value">${fmtUsd(totalVal)}</div>
         <div class="hero-sub ${pnlCls}">${T("pv_pnl")}: ${totalPnl >= 0 ? "+" : "−"}${fmtUsd(Math.abs(totalPnl))} ${totalPct != null ? `(${totalPct >= 0 ? "+" : "−"}${fmtNum(Math.abs(totalPct), 2)}%)` : ""}</div>
       </div>
-      ${d.items.length > 1 ? `<div class="card"><div class="section-title" style="margin:0 0 10px">${T("alloc")}</div><div class="donut-wrap">${donut}${legend}</div></div>` : ""}
+      ${items.length > 1 ? `<div class="card"><div class="section-title" style="margin:0 0 10px">${T("alloc")}</div><div class="donut-wrap">${donut}${legend}</div></div>` : ""}
       <div class="section-title">${T("holdings")}</div>
-      <div id="pf-list">${d.items.map(pfRow).join("")}</div>`;
+      <div id="pf-list">${items.map(pfRow).join("")}</div>`;
   }
 
   function pfRow(it) {
@@ -382,7 +404,7 @@
     const pctStr = it.pnl_pct != null ? ` ${sign}${fmtNum(Math.abs(it.pnl_pct), 2)}%` : "";
     return `
       <div class="pf-row">
-        <div class="coin-icon">🪙</div>
+        <div class="coin-icon">${it.tab === "gold" ? "🥇" : it.tab === "currency" ? "💵" : "🪙"}</div>
         <div class="pf-info">
           <div class="pf-sym">${esc(it.sym)}</div>
           <div class="pf-meta">${fmtCoin(it.amount)} ${esc(it.sym)}${it.buy ? " · " + T("price") + " " + fmtUsd(it.buy) : ""}</div>

@@ -571,6 +571,33 @@ body[dir="rtl"] {
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+
+/* ── Portfolio category tabs ─────────────────────────────────────────── */
+.pf-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.pf-tab {
+  flex: 1;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pf-tab.active {
+  background: var(--accent);
+  color: #fff;
+}
+
 /* ── RTL ────────────────────────────────────────────────────────── */
 body[dir="rtl"] .coin-price-col,
 body[dir="rtl"] .pf-val,
