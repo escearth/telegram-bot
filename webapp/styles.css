@@ -584,14 +584,18 @@ body[dir="rtl"] {
 }
 .pf-tab {
   flex: 1;
-  padding: 8px 6px;
+  min-width: 0;
+  padding: 8px 2px;
   border: 0;
   border-radius: 7px;
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .pf-tab.active {
   background: var(--accent);

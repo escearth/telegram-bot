@@ -64,7 +64,7 @@
       back: "Back",
       currency_rates: "Exchange Rates",
       currency_updated: "Updated",
-      pf_crypto: "Crypto", pf_gold: "Gold", pf_currency: "Currencies",
+      pf_all: "All", pf_crypto: "Crypto", pf_gold: "Gold", pf_currency: "Currencies",
     },
     fa: {
       sub: "قیمت · پرتفو · بازار",
@@ -107,7 +107,7 @@
       back: "بازگشت",
       currency_rates: "نرخ ارزها",
       currency_updated: "به‌روزرسانی",
-      pf_crypto: "کریپتو", pf_gold: "طلا", pf_currency: "ارزها",
+      pf_all: "همه", pf_crypto: "کریپتو", pf_gold: "طلا", pf_currency: "ارزها",
     }
   };
 
@@ -342,16 +342,19 @@
     const el = $("#tab-portfolio");
     portfolioCache = d;
     const tabOf = (it) => it.tab || (String(it.cid || "").startsWith("gold") ? "gold" : String(it.cid || "").startsWith("fiat") ? "currency" : "crypto");
-    const tabOrder = ["crypto", "gold", "currency"];
+    const tabOrder = ["all", "crypto", "gold", "currency"];
+    const categoryTabs = tabOrder.slice(1);
     if (!portfolioTabChosen) {
-      const firstWithItems = tabOrder.find((t) => (d.items || []).some((it) => tabOf(it) === t));
+      const firstWithItems = categoryTabs.find((t) => (d.items || []).some((it) => tabOf(it) === t));
       if (firstWithItems) portfolioTab = firstWithItems;
     }
     const tabs = '<div class="pf-tabs">' + tabOrder.map((t) =>
       `<button class="pf-tab ${t === portfolioTab ? "active" : ""}" type="button" data-pf-tab="${t}">${T("pf_" + t)}</button>`
     ).join("") + '</div>';
 
-    const items = (d.items || []).filter((it) => tabOf(it) === portfolioTab);
+    const items = portfolioTab === "all"
+      ? (d.items || [])
+      : (d.items || []).filter((it) => tabOf(it) === portfolioTab);
     if (items.length === 0) {
       el.innerHTML = tabs + emptyState("💼", T("no_holdings"), T("no_holdings_sub"));
       return;

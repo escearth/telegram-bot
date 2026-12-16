@@ -1992,9 +1992,11 @@ STRINGS = {
         'no_holdings':         "⚠️ No holdings yet.\n\nTap ➕ to add one.",
         'portfolio_header':    "💼 <b>Your Portfolio</b>\n",
         'holdings_tab_header': "💼 <b>{tab}</b>\n",
+        'holding_tab_all':     "All",
         'holding_tab_crypto':  "Crypto",
         'holding_tab_gold':    "Gold",
         'holding_tab_currency':"Currencies",
+        'btn_tab_all':         "🗂 All",
         'btn_tab_crypto':      "🪙 Crypto",
         'btn_tab_gold':        "🥇 Gold",
         'btn_tab_currency':    "💵 Currencies",
@@ -2439,9 +2441,11 @@ STRINGS = {
         'no_holdings':         "⚠️ هنوز دارایی‌ای ثبت نشده.\n\nروی ➕ ضربه بزنید.",
         'portfolio_header':    "💼 <b>پرتفوی شما</b>\n",
         'holdings_tab_header': "💼 <b>{tab}</b>\n",
+        'holding_tab_all':     "همه",
         'holding_tab_crypto':  "کریپتو",
         'holding_tab_gold':    "طلا",
         'holding_tab_currency':"ارزها",
+        'btn_tab_all':         "🗂 همه",
         'btn_tab_crypto':      "🪙 کریپتو",
         'btn_tab_gold':        "🥇 طلا",
         'btn_tab_currency':    "💵 ارزها",
@@ -4251,6 +4255,7 @@ FIAT_HOLDING_ALIASES = {
 }
 
 HOLDING_TABS = ('crypto', 'gold', 'currency')
+HOLDING_VIEW_TABS = ('all',) + HOLDING_TABS
 
 
 def _holding_tab_for_symbol(symbol: str) -> str:
@@ -4262,16 +4267,24 @@ def _holding_tab_for_symbol(symbol: str) -> str:
 
 
 def _holdings_for_tab(holdings: dict, tab: str) -> dict:
+    if tab == 'all':
+        return dict(holdings or {})
     return {sym: amt for sym, amt in (holdings or {}).items() if _holding_tab_for_symbol(sym) == tab}
 
 
 def _holding_tab_title(user_id: int, tab: str) -> str:
     keys = {
+        'all': 'holding_tab_all',
         'crypto': 'holding_tab_crypto',
         'gold': 'holding_tab_gold',
         'currency': 'holding_tab_currency',
     }
     return T(user_id, keys.get(tab, 'holding_tab_crypto'))
+
+
+def _holding_tab_button_label(tab: str, active_tab: str, user_id: int) -> str:
+    label = T(user_id, f'btn_tab_{tab}')
+    return f"• {label}" if tab == active_tab else label
 
 
 def fiat_asset_for_symbol(symbol):
@@ -5073,19 +5086,16 @@ def build_wallets_keyboard(wallets: list[str], user_id: int = 0,
 
 
 def build_holdings_keyboard(holdings: dict, user_id: int = 0, tab: str = 'crypto') -> types.InlineKeyboardMarkup:
-    """Holdings keyboard with category tabs (Crypto / Gold / Currencies)."""
-    if tab not in HOLDING_TABS:
+    """Holdings keyboard with All / Crypto / Gold / Currencies tabs."""
+    if tab not in HOLDING_VIEW_TABS:
         tab = 'crypto'
     tab_holdings = _holdings_for_tab(holdings or {}, tab)
 
-    def _tab_label(key: str, label_key: str) -> str:
-        label = T(user_id, label_key)
-        return f"• {label}" if key == tab else label
-
     keyboard = [[
-        types.InlineKeyboardButton(_tab_label('crypto', 'btn_tab_crypto'), callback_data="htab_crypto"),
-        types.InlineKeyboardButton(_tab_label('gold', 'btn_tab_gold'), callback_data="htab_gold"),
-        types.InlineKeyboardButton(_tab_label('currency', 'btn_tab_currency'), callback_data="htab_currency"),
+        types.InlineKeyboardButton(
+            _holding_tab_button_label(key, tab, user_id),
+            callback_data=f"htab_{key}",
+        ) for key in HOLDING_VIEW_TABS
     ]]
 
     for symbol in tab_holdings:
@@ -5138,30 +5148,45 @@ def wallets_message_text(wallets: list[str], user_id: int = 0, chain_filter: str
 
 
 def holdings_message_text(holdings: dict, usd_to_irr, buy_prices: dict = None, user_id: int = 0, tab: str = 'crypto') -> str:
-    if tab not in HOLDING_TABS:
+    if tab not in HOLDING_VIEW_TABS:
         tab = 'crypto'
     tab_holdings = _holdings_for_tab(holdings or {}, tab)
     header = T(user_id, 'holdings_tab_header', tab=_holding_tab_title(user_id, tab))
     if not tab_holdings:
         return header + "\n" + T(user_id, 'no_holdings')
     buy_prices = buy_prices or {}
+
+    # The All tab keeps every asset in one message but still groups rows by
+    # category so crypto / gold / currency stay easy to scan.
+    if tab == 'all':
+        groups = [(key, _holdings_for_tab(tab_holdings, key)) for key in HOLDING_TABS]
+        groups = [(key, items) for key, items in groups if items]
+    else:
+        groups = [(tab, tab_holdings)]
+    visible = {}
+    for _, items in groups:
+        visible.update(items)
+
     rows = []
     total_usd = 0.0
-    # Batch-fetch crypto prices for this tab only.
-    hold_ids = [detect_currency(s.lower()) for s in tab_holdings
+    # Batch-fetch crypto prices for the visible assets only.
+    hold_ids = [detect_currency(s.lower()) for s in visible
                 if not gold_asset_for_symbol(s) and not fiat_asset_for_symbol(s) and detect_currency(s.lower())]
     if hold_ids:
         _fetch_prices_batch(','.join(set(hold_ids)))
-    has_gold = any(gold_asset_for_symbol(s) for s in tab_holdings)
+    has_gold = any(gold_asset_for_symbol(s) for s in visible)
     gold_prices = get_iran_gold_prices() if has_gold else None
-    for symbol, amount in tab_holdings.items():
-        line, value_usd = _holding_line(
-            symbol, amount, buy_prices, usd_to_irr, user_id,
-            gold_prices=gold_prices,
-        )
-        if line:
-            rows.append(line)
-        total_usd += value_usd
+    for group, items in groups:
+        if tab == 'all':
+            rows.append(f"<b>{_holding_tab_title(user_id, group)}</b>")
+        for symbol, amount in items.items():
+            line, value_usd = _holding_line(
+                symbol, amount, buy_prices, usd_to_irr, user_id,
+                gold_prices=gold_prices,
+            )
+            if line:
+                rows.append(line)
+            total_usd += value_usd
     body = quote("\n".join(rows)) if rows else ""
     total = _portfolio_total_line(user_id, total_usd, usd_to_irr)
     return header + body + total
@@ -5908,7 +5933,7 @@ def handle_callback(call):
 
     if data.startswith("htab_"):
         tab = data[5:]
-        if tab not in HOLDING_TABS:
+        if tab not in HOLDING_VIEW_TABS:
             tab = 'crypto'
         _answer_call(call)
         saved = db_get_holdings(user_id) or {}
@@ -5978,7 +6003,7 @@ def handle_callback(call):
 
     if data == "hchart" or data.startswith("hchart_"):
         tab = data[len("hchart_"):] if data.startswith("hchart_") else 'crypto'
-        if tab not in HOLDING_TABS:
+        if tab not in HOLDING_VIEW_TABS:
             tab = 'crypto'
         _answer_call(call, T(user_id, 'generating_chart'))
         holdings = _holdings_for_tab(db_get_holdings(user_id) or {}, tab)
@@ -6040,6 +6065,21 @@ def handle_callback(call):
                 except Exception:
                     pass
             bot.send_message(call.message.chat.id, add_timestamp(T(user_id, 'chart_fail')))
+
+    if data.startswith("hpicktab_"):
+        new_tab = data[len("hpicktab_"):]
+        if new_tab not in HOLDING_TABS:
+            new_tab = 'crypto'
+        _answer_call(call)
+        try:
+            bot.edit_message_reply_markup(
+                chat_id=call.message.chat.id,
+                message_id=call.message.message_id,
+                reply_markup=_holding_picker_keyboard(new_tab, user_id),
+            )
+        except Exception as e:
+            logger.debug(f"Failed to switch holding picker tab: {e}")
+        return
 
     if data == "hpick_cancel":
         _answer_call(call)
@@ -6596,8 +6636,10 @@ def _stars_price_lines(uid, stars_price, count=1, header=None, cache_only=False)
     return header + quote("\n".join(rows))
 
 
-def _show_holding_coin_picker(chat_id, prompt, user_id=0, tab='crypto'):
-    """Show picker buttons for add/set holding flows, scoped to a tab."""
+def _holding_picker_keyboard(tab: str = 'crypto', user_id: int = 0) -> types.InlineKeyboardMarkup:
+    """Picker keyboard with category switches above the asset buttons."""
+    if tab not in HOLDING_TABS:
+        tab = 'crypto'
     if tab == 'gold':
         coins = list(GOLD_HOLDING_ASSETS)
     elif tab == 'currency':
@@ -6605,7 +6647,21 @@ def _show_holding_coin_picker(chat_id, prompt, user_id=0, tab='crypto'):
     else:
         coins = [c for c in CRYPTO_LIST if c != 'telegram-stars']
     kb = _coin_picker_keyboard("hpick_", coins=coins, cancel="hpick_cancel", user_id=user_id)
-    bot.send_message(chat_id, prompt, parse_mode='HTML', reply_markup=kb)
+    kb.keyboard.insert(0, [
+        types.InlineKeyboardButton(
+            _holding_tab_button_label(key, tab, user_id),
+            callback_data=f"hpicktab_{key}",
+        ) for key in HOLDING_TABS
+    ])
+    return kb
+
+
+def _show_holding_coin_picker(chat_id, prompt, user_id=0, tab='crypto'):
+    """Show picker buttons for add/set holding flows, with category switches."""
+    bot.send_message(
+        chat_id, prompt, parse_mode='HTML',
+        reply_markup=_holding_picker_keyboard(tab, user_id),
+    )
 
 
 @bot.message_handler(commands=['set'])
